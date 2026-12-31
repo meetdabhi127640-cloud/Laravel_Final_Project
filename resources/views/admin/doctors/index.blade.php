@@ -31,10 +31,10 @@
                 </div>
             </div>
             <div class="col-md-3">
-                <select name="specialization" class="form-select">
-                    <option value="">All Specializations</option>
-                    @foreach($specializations as $spec)
-                        <option value="{{ $spec }}" {{ request('specialization') === $spec ? 'selected' : '' }}>{{ $spec }}</option>
+                <select name="category_id" class="form-select">
+                    <option value="">All Medical Categories</option>
+                    @foreach($categories as $category)
+                        <option value="{{ $category->id }}" {{ (string) request('category_id') === (string) $category->id ? 'selected' : '' }}>{{ $category->name }}</option>
                     @endforeach
                 </select>
             </div>
@@ -139,8 +139,8 @@
                 </tbody>
             </table>
         </div>
-        <div class="p-3 border-top">
-            {{ $doctors->links() }}
+        <div class="p-3 border-top text-muted small">
+            Showing all {{ $doctors->count() }} {{ Str::plural('doctor', $doctors->count()) }}
         </div>
     </div>
 </div>

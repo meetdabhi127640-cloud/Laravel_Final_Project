@@ -42,7 +42,7 @@ class PrescriptionController extends Controller
             });
         }
 
-        $prescriptions = $query->latest('prescription_date')->paginate(10)->withQueryString();
+        $prescriptions = $query->latest('prescription_date')->get();
 
         return view('doctor.prescriptions.index', compact('prescriptions'));
     }

@@ -13,11 +13,12 @@ use Illuminate\Support\Facades\Route;
 |--------------------------------------------------------------------------
 */
 
-// Home Landing Page
+// Home Landing Page (Unified Login)
 Route::get('/', [AuthController::class, 'home'])->name('home');
 
-// Default Login route redirector
-Route::get('/login', fn() => redirect()->route('patient.login'))->name('login');
+// Unified Login Routes
+Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
+Route::post('/login', [AuthController::class, 'loginUnified'])->middleware('guest')->name('login.post');
 
 // Authentication Routes
 Route::middleware('guest')->group(function () {
@@ -64,7 +65,11 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     // 2. Patients Management
     Route::resource('patients', Admin\PatientController::class);
 
-    // 3. Doctors Management & Approvals
+    // 3. Medical Categories Management
+    Route::post('/categories/{id}/toggle-status', [Admin\CategoryController::class, 'toggleStatus'])->name('categories.toggleStatus');
+    Route::resource('categories', Admin\CategoryController::class);
+
+    // 4. Doctors Management & Approvals
     Route::get('/doctors/approvals', [Admin\DoctorController::class, 'approvals'])->name('doctors.approvals');
     Route::post('/doctors/{id}/approve', [Admin\DoctorController::class, 'approve'])->name('doctors.approve');
     Route::post('/doctors/{id}/reject', [Admin\DoctorController::class, 'reject'])->name('doctors.reject');
@@ -110,7 +115,10 @@ Route::middleware(['auth', 'role:doctor'])->prefix('doctor')->name('doctor.')->g
     // 1. Dashboard
     Route::get('/dashboard', [Doctor\DashboardController::class, 'index'])->name('dashboard');
 
-    // 2. Appointment Requests & My Appointments
+    // 2. Medical Categories Directory
+    Route::get('/categories', [Doctor\CategoryController::class, 'index'])->name('categories.index');
+
+    // 3. Appointment Requests & My Appointments
     Route::get('/requests', [Doctor\AppointmentController::class, 'requests'])->name('appointments.requests');
     Route::get('/appointments', [Doctor\AppointmentController::class, 'myAppointments'])->name('appointments.my');
     Route::post('/appointments/{id}/accept', [Doctor\AppointmentController::class, 'accept'])->name('appointments.accept');
@@ -149,7 +157,10 @@ Route::middleware(['auth', 'role:patient'])->prefix('patient')->name('patient.')
     // 1. Dashboard
     Route::get('/dashboard', [Patient\DashboardController::class, 'index'])->name('dashboard');
 
-    // 2. Doctor Directory & Profiles
+    // 2. Medical Categories Directory
+    Route::get('/categories', [Patient\CategoryController::class, 'index'])->name('categories.index');
+
+    // 3. Doctor Directory & Profiles
     Route::get('/doctors', [Patient\DoctorDirectoryController::class, 'index'])->name('doctors.index');
     Route::get('/doctors/{id}', [Patient\DoctorDirectoryController::class, 'show'])->name('doctors.show');
 

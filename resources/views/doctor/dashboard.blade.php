@@ -262,6 +262,36 @@
         </div>
     </div>
 </div>
+
+<!-- Hospital Medical Categories -->
+<div class="card card-custom">
+    <div class="card-header-custom">
+        <h5><i class="bi bi-grid-fill text-primary"></i> Hospital Medical Categories ({{ $categories->count() }})</h5>
+        <a href="{{ route('doctor.categories.index') }}" class="btn btn-sm btn-outline-custom">View All Categories</a>
+    </div>
+    <div class="card-body-custom">
+        <div class="row g-2">
+            @foreach($categories as $cat)
+                @php
+                    $isCurrent = $doctor->category_id === $cat->id || strcasecmp($doctor->specialization, $cat->name) === 0;
+                @endphp
+                <div class="col-xl-3 col-md-4 col-sm-6">
+                    <div class="p-3 border rounded h-100 {{ $isCurrent ? 'bg-primary-subtle border-primary' : 'bg-light' }}">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <span class="fw-bold {{ $isCurrent ? 'text-primary' : 'text-dark' }}">
+                                <i class="bi {{ $cat->icon ?: 'bi-heart-pulse' }} me-1"></i>{{ $cat->name }}
+                            </span>
+                            <span class="badge {{ $isCurrent ? 'bg-primary' : 'bg-white text-dark border' }}">
+                                {{ $isCurrent ? 'Yours' : $cat->approved_doctors_count . ' Docs' }}
+                            </span>
+                        </div>
+                        <small class="text-muted d-block">{{ $cat->department }}</small>
+                    </div>
+                </div>
+            @endforeach
+        </div>
+    </div>
+</div>
 @endsection
 
 @push('scripts')

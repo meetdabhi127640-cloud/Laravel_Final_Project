@@ -12,7 +12,7 @@
 
 <div class="card card-custom">
     <div class="card-header-custom">
-        <h5><i class="bi bi-inbox-fill text-warning"></i> Pending Requests ({{ $requests->total() }})</h5>
+        <h5><i class="bi bi-inbox-fill text-warning"></i> Pending Requests ({{ $requests->count() }})</h5>
     </div>
     <div class="card-body-custom p-0">
         @if($requests->isEmpty())
@@ -99,8 +99,8 @@
                     </tbody>
                 </table>
             </div>
-            <div class="p-3 border-top">
-                {{ $requests->links() }}
+            <div class="p-3 border-top text-muted small">
+                Showing all {{ $requests->count() }} pending {{ Str::plural('request', $requests->count()) }}
             </div>
         @endif
     </div>

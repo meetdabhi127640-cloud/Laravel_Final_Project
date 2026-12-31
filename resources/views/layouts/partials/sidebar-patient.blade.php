@@ -23,6 +23,12 @@
                 </a>
             </li>
             <li class="nav-item">
+                <a href="{{ route('patient.categories.index') }}" class="nav-link-custom {{ request()->routeIs('patient.categories.*') ? 'active' : '' }}">
+                    <i class="bi bi-grid"></i>
+                    <span>Medical Categories</span>
+                </a>
+            </li>
+            <li class="nav-item">
                 <a href="{{ route('patient.doctors.index') }}" class="nav-link-custom {{ request()->routeIs('patient.doctors.*') ? 'active' : '' }}">
                     <i class="bi bi-search"></i>
                     <span>Find Doctors</span>

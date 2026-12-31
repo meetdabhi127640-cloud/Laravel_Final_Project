@@ -49,13 +49,20 @@
             </div>
 
             <div class="col-md-6">
-                <label for="specialization" class="form-label">Specialization *</label>
-                <input type="text" name="specialization" id="specialization" class="form-control" placeholder="e.g. Cardiology, Pediatrics" value="{{ old('specialization') }}" required>
+                <label for="category_id" class="form-label">Medical Category / Specialization *</label>
+                <select name="category_id" id="category_id" class="form-select" required>
+                    <option value="">-- Select Medical Category --</option>
+                    @foreach($categories as $category)
+                        <option value="{{ $category->id }}" data-department="{{ $category->department }}" {{ (string) old('category_id') === (string) $category->id ? 'selected' : '' }}>
+                            {{ $category->name }} ({{ $category->department }})
+                        </option>
+                    @endforeach
+                </select>
             </div>
 
             <div class="col-md-6">
                 <label for="department" class="form-label">Clinical Department *</label>
-                <input type="text" name="department" id="department" class="form-control" placeholder="e.g. Department of Cardiology" value="{{ old('department') }}" required>
+                <input type="text" name="department" id="department" class="form-control" placeholder="Auto-filled from category" value="{{ old('department') }}" required>
             </div>
 
             <div class="col-md-6">
@@ -65,7 +72,7 @@
 
             <div class="col-md-6">
                 <label for="years_of_experience" class="form-label">Years of Experience *</label>
-                <input type="number" name="years_of_experience" id="years_of_experience" class="form-control" min="0" max="60" placeholder="e.g. 8" value="{{ old('years_of_experience', 5) }}" required>
+                <input type="number" name="years_of_experience" id="years_of_experience" class="form-control" min="0" max="60" placeholder="e.g. 8" value="{{ old('years_of_experience') }}" required>
             </div>
 
             <div class="col-md-6">
@@ -99,7 +106,22 @@
 
         <div class="text-center">
             <span class="text-muted small">Already approved?</span>
-            <a href="{{ route('doctor.login') }}" class="fw-semibold text-teal text-decoration-none small ms-1">Doctor Login</a>
+            <a href="{{ route('login') }}" class="fw-semibold text-teal text-decoration-none small ms-1">Sign In</a>
         </div>
     </form>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const categorySelect = document.getElementById('category_id');
+            const departmentInput = document.getElementById('department');
+            if (categorySelect && departmentInput) {
+                categorySelect.addEventListener('change', function () {
+                    const selected = categorySelect.options[categorySelect.selectedIndex];
+                    if (selected && selected.dataset.department) {
+                        departmentInput.value = selected.dataset.department;
+                    }
+                });
+            }
+        });
+    </script>
 @endsection

@@ -24,9 +24,9 @@ class PrescriptionController extends Controller
             $search = $request->search;
             $query->where(function ($q) use ($search) {
                 $q->where('diagnosis_notes', 'like', "%{$search}%")
-                  ->orWhereHas('doctor.user', function ($dq) use ($search) {
-                      $dq->where('name', 'like', "%{$search}%")
-                         ->orWhere('specialization', 'like', "%{$search}%");
+                  ->orWhereHas('doctor', function ($dq) use ($search) {
+                      $dq->where('specialization', 'like', "%{$search}%")
+                         ->orWhereHas('user', fn ($uq) => $uq->where('name', 'like', "%{$search}%"));
                   })
                   ->orWhereHas('medicines', function ($mq) use ($search) {
                       $mq->where('medicine_name', 'like', "%{$search}%");
@@ -34,7 +34,7 @@ class PrescriptionController extends Controller
             });
         }
 
-        $prescriptions = $query->latest('prescription_date')->paginate(10)->withQueryString();
+        $prescriptions = $query->latest('prescription_date')->get();
 
         return view('patient.prescriptions.index', compact('prescriptions'));
     }

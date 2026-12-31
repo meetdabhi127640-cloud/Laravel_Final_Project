@@ -114,8 +114,8 @@
                 </tbody>
             </table>
         </div>
-        <div class="p-3 border-top">
-            {{ $users->links() }}
+        <div class="p-3 border-top text-muted small">
+            Showing all {{ $users->count() }} {{ Str::plural('account', $users->count()) }}
         </div>
     </div>
 </div>

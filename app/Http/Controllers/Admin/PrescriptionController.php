@@ -45,7 +45,7 @@ class PrescriptionController extends Controller
             });
         }
 
-        $prescriptions = $query->latest('prescription_date')->paginate(10)->withQueryString();
+        $prescriptions = $query->latest('prescription_date')->get();
 
         $doctors = Doctor::with('user')->where('approval_status', 'approved')->get();
         $patients = Patient::select('id', 'full_name', 'patient_reference')->get();

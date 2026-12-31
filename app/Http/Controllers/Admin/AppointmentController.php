@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\ActivityLog;
 use App\Models\Appointment;
+use App\Models\Category;
 use App\Models\Doctor;
 use App\Models\Notification;
 use App\Models\Patient;
@@ -15,7 +16,15 @@ class AppointmentController extends Controller
 {
     public function index(Request $request)
     {
-        $query = Appointment::with(['patient.user', 'doctor.user']);
+        $query = Appointment::with(['patient.user', 'doctor.user', 'category']);
+
+        if ($request->filled('category_id')) {
+            $categoryId = $request->category_id;
+            $query->where(function ($q) use ($categoryId) {
+                $q->where('category_id', $categoryId)
+                  ->orWhereHas('doctor', fn ($dq) => $dq->where('category_id', $categoryId));
+            });
+        }
 
         if ($request->filled('doctor_id')) {
             $query->where('doctor_id', $request->doctor_id);
@@ -47,12 +56,13 @@ class AppointmentController extends Controller
             });
         }
 
-        $appointments = $query->latest('appointment_date')->latest('appointment_time')->paginate(12)->withQueryString();
+        $appointments = $query->latest('appointment_date')->latest('appointment_time')->get();
 
+        $categories = Category::orderBy('name')->get();
         $doctors = Doctor::with('user')->where('approval_status', 'approved')->get();
         $patients = Patient::select('id', 'full_name', 'patient_reference')->get();
 
-        return view('admin.appointments.index', compact('appointments', 'doctors', 'patients'));
+        return view('admin.appointments.index', compact('appointments', 'categories', 'doctors', 'patients'));
     }
 
     public function show($id)

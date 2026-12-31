@@ -46,6 +46,12 @@
                     <span>My Patients</span>
                 </a>
             </li>
+            <li class="nav-item">
+                <a href="{{ route('doctor.categories.index') }}" class="nav-link-custom {{ request()->routeIs('doctor.categories.*') ? 'active' : '' }}">
+                    <i class="bi bi-grid"></i>
+                    <span>Medical Categories</span>
+                </a>
+            </li>
         </ul>
 
         <div class="sidebar-heading">Prescriptions & Care</div>

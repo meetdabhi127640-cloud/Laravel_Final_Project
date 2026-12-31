@@ -31,7 +31,7 @@ class UserController extends Controller
             });
         }
 
-        $users = $query->latest()->paginate(15)->withQueryString();
+        $users = $query->latest()->get();
 
         return view('admin.users.index', compact('users'));
     }

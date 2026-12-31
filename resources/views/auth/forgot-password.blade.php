@@ -24,7 +24,7 @@
         </button>
 
         <div class="text-center">
-            <a href="{{ route('patient.login') }}" class="small text-decoration-none text-muted">
+            <a href="{{ route('login') }}" class="small text-decoration-none text-muted">
                 <i class="bi bi-arrow-left me-1"></i> Return to login
             </a>
         </div>

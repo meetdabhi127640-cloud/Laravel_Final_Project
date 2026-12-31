@@ -3,76 +3,85 @@
 namespace App\Http\Controllers;
 
 use App\Models\ActivityLog;
+use App\Models\Category;
 use App\Models\Doctor;
 use App\Models\Notification;
 use App\Models\Patient;
 use App\Models\User;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rules\Password;
+use Illuminate\View\View;
 
 class AuthController extends Controller
 {
-    // Home / Landing redirect
-    public function home()
+    /**
+     * Render the unified login page or redirect authenticated users to their dashboard.
+     */
+    public function home(): View|RedirectResponse
     {
         if (Auth::check()) {
-            return match (Auth::user()->role) {
-                'admin' => redirect()->route('admin.dashboard'),
-                'doctor' => redirect()->route('doctor.dashboard'),
-                'patient' => redirect()->route('patient.dashboard'),
-                default => redirect()->route('patient.login'),
-            };
+            return $this->redirectToRoleDashboard(Auth::user());
         }
-        return view('welcome');
+
+        return view('auth.login');
     }
 
-    // Patient Auth
-    public function showPatientLogin()
+    /**
+     * Display the unified login page.
+     */
+    public function showLogin(): View|RedirectResponse
     {
-        if (Auth::check() && Auth::user()->role === 'patient') {
-            return redirect()->route('patient.dashboard');
+        if (Auth::check()) {
+            return $this->redirectToRoleDashboard(Auth::user());
         }
-        return view('auth.patient-login');
+
+        return view('auth.login');
     }
 
-    public function loginPatient(Request $request)
+    /**
+     * Authenticate any role (Admin, Doctor, or Patient) from the unified login form.
+     */
+    public function loginUnified(Request $request): RedirectResponse
     {
-        $credentials = $request->validate([
-            'email' => ['required', 'email'],
-            'password' => ['required', 'string'],
-        ]);
-
-        $remember = $request->boolean('remember');
-
-        if (Auth::attempt(['email' => $credentials['email'], 'password' => $credentials['password'], 'role' => 'patient'], $remember)) {
-            $user = Auth::user();
-
-            if ($user->status !== 'active') {
-                Auth::logout();
-                return back()->with('error', 'Your account has been deactivated. Please contact support.');
-            }
-
-            $request->session()->regenerate();
-            ActivityLog::record('Login', 'Patient logged in successfully.', $user->id);
-
-            return redirect()->intended(route('patient.dashboard'))->with('success', 'Welcome back, ' . $user->name . '!');
-        }
-
-        return back()->withInput($request->only('email', 'remember'))->with('error', 'Invalid email or password for patient account.');
+        return $this->attemptRoleLogin($request);
     }
 
-    public function showPatientRegister()
+    /**
+     * Display the patient login view (unified login).
+     */
+    public function showPatientLogin(): View|RedirectResponse
     {
-        if (Auth::check() && Auth::user()->role === 'patient') {
-            return redirect()->route('patient.dashboard');
+        return $this->showLogin();
+    }
+
+    /**
+     * Authenticate a patient login request.
+     */
+    public function loginPatient(Request $request): RedirectResponse
+    {
+        return $this->attemptRoleLogin($request, 'patient');
+    }
+
+    /**
+     * Display the patient registration form.
+     */
+    public function showPatientRegister(): View|RedirectResponse
+    {
+        if (Auth::check()) {
+            return $this->redirectToRoleDashboard(Auth::user());
         }
+
         return view('auth.patient-register');
     }
 
-    public function registerPatient(Request $request)
+    /**
+     * Register a new patient account and sign them in.
+     */
+    public function registerPatient(Request $request): RedirectResponse
     {
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
@@ -86,7 +95,6 @@ class AuthController extends Controller
 
         DB::beginTransaction();
         try {
-            // Automatically assign role = patient, status = active
             $user = User::create([
                 'name' => $validated['name'],
                 'email' => $validated['email'],
@@ -96,7 +104,6 @@ class AuthController extends Controller
                 'status' => 'active',
             ]);
 
-            // Create patient profile
             $patient = Patient::create([
                 'user_id' => $user->id,
                 'patient_reference' => Patient::generateReference(),
@@ -106,7 +113,6 @@ class AuthController extends Controller
                 'address' => $validated['address'] ?? null,
             ]);
 
-            // Notify Admin about new patient registration
             $admins = User::where('role', 'admin')->get();
             foreach ($admins as $admin) {
                 Notification::createNotification(
@@ -117,7 +123,6 @@ class AuthController extends Controller
                 );
             }
 
-            // Welcome Notification for patient
             Notification::createNotification(
                 $user->id,
                 'Welcome to MedPrescribe',
@@ -134,83 +139,69 @@ class AuthController extends Controller
             return redirect()->route('patient.dashboard')->with('success', 'Registration successful! Welcome to MedPrescribe, ' . $user->name);
         } catch (\Exception $e) {
             DB::rollBack();
+
             return back()->withInput()->with('error', 'Registration failed. Please try again: ' . $e->getMessage());
         }
     }
 
-    // Doctor Auth
-    public function showDoctorLogin()
+    /**
+     * Display the doctor login view (unified login).
+     */
+    public function showDoctorLogin(): View|RedirectResponse
     {
-        if (Auth::check() && Auth::user()->role === 'doctor') {
-            return redirect()->route('doctor.dashboard');
-        }
-        return view('auth.doctor-login');
+        return $this->showLogin();
     }
 
-    public function loginDoctor(Request $request)
+    /**
+     * Authenticate a doctor login request.
+     */
+    public function loginDoctor(Request $request): RedirectResponse
     {
-        $credentials = $request->validate([
-            'email' => ['required', 'email'],
-            'password' => ['required', 'string'],
-        ]);
-
-        $remember = $request->boolean('remember');
-
-        if (Auth::attempt(['email' => $credentials['email'], 'password' => $credentials['password'], 'role' => 'doctor'], $remember)) {
-            $user = Auth::user();
-            $doctor = $user->doctor;
-
-            if (!$doctor || $doctor->approval_status !== 'approved') {
-                Auth::logout();
-                $request->session()->invalidate();
-                $request->session()->regenerateToken();
-
-                $message = ($doctor && $doctor->approval_status === 'rejected')
-                    ? 'Your doctor account application was rejected. Please contact hospital administration.'
-                    : 'Your registration is currently pending administrator verification and approval. You will receive access once approved.';
-
-                return back()->withInput($request->only('email'))->with('warning', $message);
-            }
-
-            if ($user->status !== 'active') {
-                Auth::logout();
-                return back()->with('error', 'Your doctor account is currently inactive. Please contact administration.');
-            }
-
-            $request->session()->regenerate();
-            ActivityLog::record('Login', 'Doctor logged in successfully.', $user->id);
-
-            return redirect()->intended(route('doctor.dashboard'))->with('success', 'Welcome, Dr. ' . $user->name . '!');
-        }
-
-        return back()->withInput($request->only('email', 'remember'))->with('error', 'Invalid doctor credentials.');
+        return $this->attemptRoleLogin($request, 'doctor');
     }
 
-    public function showDoctorRegister()
+    /**
+     * Display the doctor registration form.
+     */
+    public function showDoctorRegister(): View|RedirectResponse
     {
-        if (Auth::check() && Auth::user()->role === 'doctor') {
-            return redirect()->route('doctor.dashboard');
+        if (Auth::check()) {
+            return $this->redirectToRoleDashboard(Auth::user());
         }
-        return view('auth.doctor-register');
+
+        $categories = Category::active()->orderBy('name')->get();
+
+        return view('auth.doctor-register', compact('categories'));
     }
 
-    public function registerDoctor(Request $request)
+    /**
+     * Register a new doctor account pending administrator verification.
+     */
+    public function registerDoctor(Request $request): RedirectResponse
     {
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'email', 'max:255', 'unique:users'],
             'phone' => ['required', 'string', 'max:20'],
             'qualification' => ['required', 'string', 'max:255'],
-            'specialization' => ['required', 'string', 'max:255'],
-            'department' => ['required', 'string', 'max:255'],
+            'category_id' => ['required_without:specialization', 'nullable', 'exists:categories,id'],
+            'specialization' => ['required_without:category_id', 'nullable', 'string', 'max:255'],
+            'department' => ['nullable', 'string', 'max:255'],
             'medical_registration_number' => ['required', 'string', 'max:100', 'unique:doctors'],
             'years_of_experience' => ['required', 'integer', 'min:0', 'max:70'],
             'password' => ['required', 'confirmed', Password::min(6)],
         ]);
 
+        $category = !empty($validated['category_id'])
+            ? Category::findOrFail($validated['category_id'])
+            : null;
+        $specialization = $category ? $category->name : ($validated['specialization'] ?? 'General Medicine');
+        $department = !empty($validated['department'])
+            ? $validated['department']
+            : ($category ? $category->department : 'General Medicine');
+
         DB::beginTransaction();
         try {
-            // Automatically assign role = doctor, status = pending
             $user = User::create([
                 'name' => $validated['name'],
                 'email' => $validated['email'],
@@ -220,18 +211,17 @@ class AuthController extends Controller
                 'status' => 'pending',
             ]);
 
-            // Create Doctor profile with approval_status = pending
             $doctor = Doctor::create([
                 'user_id' => $user->id,
+                'category_id' => $category?->id,
                 'qualification' => $validated['qualification'],
-                'specialization' => $validated['specialization'],
-                'department' => $validated['department'],
+                'specialization' => $specialization,
+                'department' => $department,
                 'medical_registration_number' => $validated['medical_registration_number'],
                 'years_of_experience' => $validated['years_of_experience'],
                 'approval_status' => 'pending',
             ]);
 
-            // Notify all admins about pending doctor approval
             $admins = User::where('role', 'admin')->get();
             foreach ($admins as $admin) {
                 Notification::createNotification(
@@ -246,69 +236,57 @@ class AuthController extends Controller
 
             DB::commit();
 
-            return redirect()->route('doctor.login')->with('success', 'Your registration was submitted successfully! Your account is currently pending administrator verification. You will be able to log in once approved.');
+            return redirect()->route('login')->with('success', 'Your registration was submitted successfully! Your account is currently pending administrator verification. You will be able to log in once approved.');
         } catch (\Exception $e) {
             DB::rollBack();
+
             return back()->withInput()->with('error', 'Registration failed: ' . $e->getMessage());
         }
     }
 
-    // Admin Auth
-    public function showAdminLogin()
+    /**
+     * Display the admin login view (unified login).
+     */
+    public function showAdminLogin(): View|RedirectResponse
     {
-        if (Auth::check() && Auth::user()->role === 'admin') {
-            return redirect()->route('admin.dashboard');
-        }
-        return view('auth.admin-login');
+        return $this->showLogin();
     }
 
-    public function loginAdmin(Request $request)
+    /**
+     * Authenticate an administrator login request.
+     */
+    public function loginAdmin(Request $request): RedirectResponse
     {
-        $credentials = $request->validate([
-            'email' => ['required', 'email'],
-            'password' => ['required', 'string'],
-        ]);
-
-        $remember = $request->boolean('remember');
-
-        if (Auth::attempt(['email' => $credentials['email'], 'password' => $credentials['password'], 'role' => 'admin'], $remember)) {
-            $user = Auth::user();
-
-            if ($user->status !== 'active') {
-                Auth::logout();
-                return back()->with('error', 'Admin account is inactive.');
-            }
-
-            $request->session()->regenerate();
-            ActivityLog::record('Login', 'Administrator logged into Admin Portal.', $user->id);
-
-            return redirect()->intended(route('admin.dashboard'))->with('success', 'Welcome to Admin Portal, ' . $user->name);
-        }
-
-        return back()->withInput($request->only('email', 'remember'))->with('error', 'Invalid administrator credentials.');
+        return $this->attemptRoleLogin($request, 'admin');
     }
 
-    // Forgot Password Flow
-    public function showForgotPassword()
+    /**
+     * Display the password recovery view.
+     */
+    public function showForgotPassword(): View
     {
         return view('auth.forgot-password');
     }
 
-    public function sendResetLink(Request $request)
+    /**
+     * Handle password recovery requests.
+     */
+    public function sendResetLink(Request $request): RedirectResponse
     {
         $request->validate(['email' => 'required|email']);
         $user = User::where('email', $request->email)->first();
 
         if ($user) {
-            // For demo college project: mock password reset token and give instant reset option
-            return back()->with('success', 'Password reset instructions have been generated for ' . $request->email . '. (For demo testing, you can use the default demo credentials or contact admin).');
+            return back()->with('success', 'Password recovery request has been logged for ' . $request->email . '. Please contact the hospital administrator for reset assistance.');
         }
 
         return back()->with('error', 'We could not find an account with that email address.');
     }
 
-    // Logout
-    public function logout(Request $request)
+    /**
+     * Log the authenticated user out and redirect to the unified login page.
+     */
+    public function logout(Request $request): RedirectResponse
     {
         if (Auth::check()) {
             ActivityLog::record('Logout', 'User logged out.', Auth::id());
@@ -319,5 +297,101 @@ class AuthController extends Controller
         $request->session()->regenerateToken();
 
         return redirect()->route('home')->with('success', 'You have been logged out successfully.');
+    }
+
+    /**
+     * Validate credentials and enforce role, approval, and active-status checks.
+     */
+    private function attemptRoleLogin(Request $request, ?string $requiredRole = null): RedirectResponse
+    {
+        $credentials = $request->validate([
+            'email' => ['required', 'email'],
+            'password' => ['required', 'string'],
+        ]);
+
+        $remember = $request->boolean('remember');
+        $attemptData = [
+            'email' => $credentials['email'],
+            'password' => $credentials['password'],
+        ];
+
+        if ($requiredRole !== null) {
+            $attemptData['role'] = $requiredRole;
+        }
+
+        if (!Auth::attempt($attemptData, $remember)) {
+            return back()
+                ->withInput($request->only('email', 'remember'))
+                ->with('error', 'Invalid email or password.');
+        }
+
+        $user = Auth::user();
+
+        if ($user->isDoctor()) {
+            $doctor = $user->doctor;
+
+            if (!$doctor || $doctor->approval_status !== 'approved') {
+                Auth::logout();
+                $request->session()->invalidate();
+                $request->session()->regenerateToken();
+
+                $message = ($doctor && $doctor->approval_status === 'rejected')
+                    ? 'Your doctor account application was rejected. Please contact hospital administration.'
+                    : 'Your registration is currently pending administrator verification and approval. You will receive access once approved.';
+
+                return back()
+                    ->withInput($request->only('email', 'remember'))
+                    ->with('warning', $message);
+            }
+        }
+
+        if ($user->status !== 'active') {
+            Auth::logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+
+            return back()
+                ->withInput($request->only('email', 'remember'))
+                ->with('error', 'Your account is currently inactive or deactivated. Please contact the administrator.');
+        }
+
+        $request->session()->regenerate();
+
+        $logDescription = match ($user->role) {
+            'admin' => 'Administrator logged into Admin Portal.',
+            'doctor' => 'Doctor logged in successfully.',
+            'patient' => 'Patient logged in successfully.',
+            default => 'User logged in.',
+        };
+        ActivityLog::record('Login', $logDescription, $user->id);
+
+        $welcomeMessage = match ($user->role) {
+            'admin' => 'Welcome to Admin Portal, ' . $user->name,
+            'doctor' => 'Welcome, Dr. ' . $user->name . '!',
+            default => 'Welcome back, ' . $user->name . '!',
+        };
+
+        return $this->redirectToRoleDashboard($user, $welcomeMessage, true);
+    }
+
+    /**
+     * Redirect an authenticated user to their role-appropriate dashboard.
+     */
+    private function redirectToRoleDashboard(User $user, ?string $successMessage = null, bool $useIntended = false): RedirectResponse
+    {
+        $targetRoute = match ($user->role) {
+            'admin' => route('admin.dashboard'),
+            'doctor' => route('doctor.dashboard'),
+            'patient' => route('patient.dashboard'),
+            default => route('login'),
+        };
+
+        $redirect = $useIntended ? redirect()->intended($targetRoute) : redirect()->to($targetRoute);
+
+        if ($successMessage !== null) {
+            $redirect->with('success', $successMessage);
+        }
+
+        return $redirect;
     }
 }

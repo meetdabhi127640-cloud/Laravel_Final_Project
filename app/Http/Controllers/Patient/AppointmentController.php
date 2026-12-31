@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Patient;
 use App\Http\Controllers\Controller;
 use App\Models\ActivityLog;
 use App\Models\Appointment;
+use App\Models\Category;
 use App\Models\Doctor;
 use App\Models\Notification;
 use App\Models\User;
@@ -30,21 +31,32 @@ class AppointmentController extends Controller
             $query->whereDate('appointment_date', $request->date);
         }
 
-        $appointments = $query->latest('appointment_date')->latest('appointment_time')->paginate(10)->withQueryString();
+        $appointments = $query->latest('appointment_date')->latest('appointment_time')->get();
 
         return view('patient.appointments.index', compact('appointments'));
     }
 
     public function create(Request $request)
     {
-        $doctors = Doctor::with('user')
+        $categories = Category::active()
+            ->withCount('approvedDoctors')
+            ->orderBy('name')
+            ->get();
+
+        $doctors = Doctor::with(['user', 'category'])
             ->where('approval_status', 'approved')
-            ->whereHas('user', fn($q) => $q->where('status', 'active'))
+            ->whereHas('user', fn ($q) => $q->where('status', 'active'))
+            ->orderBy('specialization')
             ->get();
 
         $selectedDoctorId = $request->get('doctor_id');
+        $selectedCategoryId = $request->get('category_id');
 
-        return view('patient.appointments.create', compact('doctors', 'selectedDoctorId'));
+        if (!$selectedCategoryId && $selectedDoctorId) {
+            $selectedCategoryId = $doctors->firstWhere('id', (int) $selectedDoctorId)?->category_id;
+        }
+
+        return view('patient.appointments.create', compact('categories', 'doctors', 'selectedCategoryId', 'selectedDoctorId'));
     }
 
     public function store(Request $request)
@@ -52,6 +64,7 @@ class AppointmentController extends Controller
         $patient = Auth::user()->patient;
 
         $validated = $request->validate([
+            'category_id' => ['nullable', 'exists:categories,id'],
             'doctor_id' => ['required', 'exists:doctors,id'],
             'appointment_date' => ['required', 'date', 'after_or_equal:today'],
             'appointment_time' => ['required', 'string'],
@@ -60,6 +73,11 @@ class AppointmentController extends Controller
         ], [
             'appointment_date.after_or_equal' => 'Appointments cannot be scheduled on past dates.',
         ]);
+
+        $doctor = Doctor::with('user')
+            ->where('approval_status', 'approved')
+            ->whereHas('user', fn ($q) => $q->where('status', 'active'))
+            ->findOrFail($validated['doctor_id']);
 
         // Prevent duplicate appointment for same doctor at same date and time
         $existing = Appointment::where('doctor_id', $validated['doctor_id'])
@@ -76,15 +94,14 @@ class AppointmentController extends Controller
         try {
             $appointment = Appointment::create([
                 'patient_id' => $patient->id,
-                'doctor_id' => $validated['doctor_id'],
+                'doctor_id' => $doctor->id,
+                'category_id' => $validated['category_id'] ?? $doctor->category_id,
                 'appointment_date' => $validated['appointment_date'],
                 'appointment_time' => $validated['appointment_time'],
                 'reason' => $validated['reason'],
                 'notes' => $validated['notes'] ?? null,
                 'status' => 'pending',
             ]);
-
-            $doctor = Doctor::with('user')->findOrFail($validated['doctor_id']);
 
             // Notify Doctor
             Notification::createNotification(

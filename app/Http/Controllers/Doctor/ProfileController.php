@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Doctor;
 
 use App\Http\Controllers\Controller;
 use App\Models\ActivityLog;
+use App\Models\Category;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -16,7 +17,12 @@ class ProfileController extends Controller
     {
         $user = Auth::user();
         $doctor = $user->doctor;
-        return view('doctor.profile.index', compact('user', 'doctor'));
+        $categories = Category::where('is_active', true)
+            ->when($doctor->category_id, fn ($q) => $q->orWhere('id', $doctor->category_id))
+            ->orderBy('name')
+            ->get();
+
+        return view('doctor.profile.index', compact('user', 'doctor', 'categories'));
     }
 
     public function update(Request $request)
@@ -29,10 +35,19 @@ class ProfileController extends Controller
             'email' => ['required', 'email', 'max:255', 'unique:users,email,' . $user->id],
             'phone' => ['required', 'string', 'max:20'],
             'qualification' => ['required', 'string', 'max:255'],
-            'specialization' => ['required', 'string', 'max:255'],
-            'department' => ['required', 'string', 'max:255'],
+            'category_id' => ['required_without:specialization', 'nullable', 'exists:categories,id'],
+            'specialization' => ['required_without:category_id', 'nullable', 'string', 'max:255'],
+            'department' => ['nullable', 'string', 'max:255'],
             'years_of_experience' => ['required', 'integer', 'min:0', 'max:70'],
         ]);
+
+        $category = !empty($validated['category_id'])
+            ? Category::findOrFail($validated['category_id'])
+            : null;
+        $specialization = $category ? $category->name : ($validated['specialization'] ?? $doctor->specialization);
+        $department = !empty($validated['department'])
+            ? $validated['department']
+            : ($category ? $category->department : $doctor->department);
 
         DB::beginTransaction();
         try {
@@ -43,9 +58,10 @@ class ProfileController extends Controller
             ]);
 
             $doctor->update([
+                'category_id' => $category ? $category->id : $doctor->category_id,
                 'qualification' => $validated['qualification'],
-                'specialization' => $validated['specialization'],
-                'department' => $validated['department'],
+                'specialization' => $specialization,
+                'department' => $department,
                 'years_of_experience' => $validated['years_of_experience'],
             ]);
 

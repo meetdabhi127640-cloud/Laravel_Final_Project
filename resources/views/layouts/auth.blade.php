@@ -9,7 +9,7 @@
     <!-- Google Fonts: Inter -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
     <!-- Bootstrap 5.3.3 & Icons -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
@@ -20,7 +20,11 @@
 
     <style>
         body.auth-body {
-            background: linear-gradient(135deg, #F0F4F8 0%, #E2E8F0 100%);
+            background:
+                radial-gradient(circle at 12% 18%, rgba(20, 184, 166, 0.14) 0%, transparent 40%),
+                radial-gradient(circle at 88% 82%, rgba(2, 132, 199, 0.12) 0%, transparent 42%),
+                #F8FAFC;
+            font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
             min-height: 100vh;
             display: flex;
             align-items: center;
@@ -30,9 +34,9 @@
 
         .auth-card {
             background: #FFFFFF;
-            border-radius: var(--radius-lg);
+            border-radius: 18px;
             border: 1px solid var(--border);
-            box-shadow: 0 20px 40px rgba(16, 29, 53, 0.08);
+            box-shadow: 0 20px 44px rgba(15, 23, 42, 0.08);
             width: 100%;
             max-width: 500px;
             overflow: hidden;
@@ -43,60 +47,25 @@
         }
 
         .auth-header {
-            background: linear-gradient(135deg, #101D35 0%, #1E2D4A 100%);
-            padding: 2.25rem 2rem 1.75rem;
+            background: linear-gradient(145deg, #071E26 0%, #0C3640 58%, #0F766E 100%);
+            padding: 2rem 2rem 1.75rem;
             color: #FFFFFF;
             text-align: center;
             position: relative;
         }
 
         .auth-brand-logo {
-            width: 56px;
-            height: 56px;
-            border-radius: var(--radius-md);
-            background: linear-gradient(135deg, var(--primary), var(--teal));
+            width: 52px;
+            height: 52px;
+            border-radius: 14px;
+            background: linear-gradient(135deg, #14B8A6, #0284C7);
             color: #FFFFFF;
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            font-size: 1.8rem;
-            margin-bottom: 0.85rem;
-            box-shadow: 0 4px 15px rgba(37, 99, 235, 0.4);
-        }
-
-        .auth-nav-pills {
-            display: flex;
-            background: #F1F5F9;
-            padding: 0.35rem;
-            border-radius: var(--radius-sm);
-            margin-bottom: 1.5rem;
-        }
-
-        .auth-nav-pill {
-            flex: 1;
-            text-align: center;
-            padding: 0.5rem 0.75rem;
-            border-radius: calc(var(--radius-sm) - 2px);
-            font-size: 0.85rem;
-            font-weight: 600;
-            color: var(--text-muted);
-            text-decoration: none;
-            transition: var(--transition);
-        }
-
-        .auth-nav-pill.active {
-            background: #FFFFFF;
-            color: var(--primary);
-            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
-        }
-
-        .demo-credentials-box {
-            background: #F8FAFC;
-            border: 1px dashed #CBD5E1;
-            border-radius: var(--radius-sm);
-            padding: 0.75rem 1rem;
-            margin-bottom: 1.25rem;
-            font-size: 0.8rem;
+            font-size: 1.6rem;
+            margin-bottom: 0.75rem;
+            box-shadow: 0 8px 20px rgba(20, 184, 166, 0.35);
         }
     </style>
 </head>
@@ -119,7 +88,7 @@
 
         <!-- Auth Footer -->
         <div class="bg-light px-4 py-3 border-top text-center text-muted small">
-            <a href="{{ route('home') }}" class="text-decoration-none text-muted me-3"><i class="bi bi-arrow-left me-1"></i>Back to Home</a>
+            <a href="{{ route('login') }}" class="text-decoration-none text-muted me-3"><i class="bi bi-arrow-left me-1"></i>Back to Sign In</a>
             <span>&bull;</span>
             <span class="ms-3">Medical Prescription Record Management System</span>
         </div>

@@ -44,7 +44,7 @@ class FollowUpController extends Controller
             });
         }
 
-        $followUps = $query->orderBy('follow_up_date', 'asc')->paginate(12)->withQueryString();
+        $followUps = $query->orderBy('follow_up_date', 'asc')->get();
 
         // Doctor stats
         $totalCount = FollowUp::where('doctor_id', $doctor->id)->count();

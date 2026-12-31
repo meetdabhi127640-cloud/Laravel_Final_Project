@@ -44,7 +44,7 @@ class RoleMiddleware
                 $request->session()->invalidate();
                 $request->session()->regenerateToken();
 
-                return redirect()->route('doctor.login')->with('warning', $statusMessage);
+                return redirect()->route('login')->with('warning', $statusMessage);
             }
         }
 

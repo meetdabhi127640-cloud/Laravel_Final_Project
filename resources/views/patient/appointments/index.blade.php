@@ -113,8 +113,8 @@
                 </tbody>
             </table>
         </div>
-        <div class="p-3 border-top">
-            {{ $appointments->links() }}
+        <div class="p-3 border-top text-muted small">
+            Showing all {{ $appointments->count() }} {{ Str::plural('appointment', $appointments->count()) }}
         </div>
     </div>
 </div>

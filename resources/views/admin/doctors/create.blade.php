@@ -44,13 +44,20 @@
                         </div>
 
                         <div class="col-md-6">
-                            <label for="specialization" class="form-label">Specialization *</label>
-                            <input type="text" name="specialization" id="specialization" class="form-control" placeholder="e.g. Cardiology, Pediatrics" value="{{ old('specialization') }}" required>
+                            <label for="category_id" class="form-label">Medical Category / Specialization *</label>
+                            <select name="category_id" id="category_id" class="form-select" required>
+                                <option value="">-- Select Medical Category --</option>
+                                @foreach($categories as $cat)
+                                    <option value="{{ $cat->id }}" data-department="{{ $cat->department }}" {{ (string) old('category_id', $selectedCategoryId) === (string) $cat->id ? 'selected' : '' }}>
+                                        {{ $cat->name }} ({{ $cat->department }})
+                                    </option>
+                                @endforeach
+                            </select>
                         </div>
 
                         <div class="col-md-6">
                             <label for="department" class="form-label">Department *</label>
-                            <input type="text" name="department" id="department" class="form-control" placeholder="e.g. Cardiology Department" value="{{ old('department') }}" required>
+                            <input type="text" name="department" id="department" class="form-control" placeholder="Auto-filled from selected category" value="{{ old('department') }}" required>
                         </div>
 
                         <div class="col-md-6">
@@ -85,3 +92,24 @@
     </div>
 </div>
 @endsection
+
+@push('scripts')
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const categorySelect = document.getElementById('category_id');
+    const departmentInput = document.getElementById('department');
+    if (categorySelect && departmentInput) {
+        const syncDepartment = function () {
+            const opt = categorySelect.options[categorySelect.selectedIndex];
+            if (opt && opt.dataset.department) {
+                departmentInput.value = opt.dataset.department;
+            }
+        };
+        categorySelect.addEventListener('change', syncDepartment);
+        if (!departmentInput.value) {
+            syncDepartment();
+        }
+    }
+});
+</script>
+@endpush

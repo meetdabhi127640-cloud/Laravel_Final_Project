@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Patient;
 
 use App\Http\Controllers\Controller;
 use App\Models\Appointment;
+use App\Models\Category;
 use App\Models\Doctor;
 use App\Models\FollowUp;
 use App\Models\Prescription;
@@ -66,9 +67,15 @@ class DashboardController extends Controller
 
         $recentNotifications = Auth::user()->notifications()->take(5)->get();
 
-        $topDoctors = Doctor::with('user')
+        $topDoctors = Doctor::with(['user', 'category'])
             ->where('approval_status', 'approved')
+            ->whereHas('user', fn ($q) => $q->where('status', 'active'))
             ->take(4)
+            ->get();
+
+        $categories = Category::active()
+            ->withCount('approvedDoctors')
+            ->orderBy('name')
             ->get();
 
         return view('patient.dashboard', compact(
@@ -83,7 +90,8 @@ class DashboardController extends Controller
             'recentPrescriptions',
             'followUpSchedule',
             'recentNotifications',
-            'topDoctors'
+            'topDoctors',
+            'categories'
         ));
     }
 }

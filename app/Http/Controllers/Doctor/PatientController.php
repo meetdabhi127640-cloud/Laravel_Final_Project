@@ -38,7 +38,7 @@ class PatientController extends Controller
             });
         }
 
-        $patients = $query->paginate(10)->withQueryString();
+        $patients = $query->get();
 
         return view('doctor.patients.index', compact('patients'));
     }

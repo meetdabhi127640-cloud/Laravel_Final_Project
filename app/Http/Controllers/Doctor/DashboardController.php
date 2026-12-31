@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Doctor;
 
 use App\Http\Controllers\Controller;
 use App\Models\Appointment;
+use App\Models\Category;
 use App\Models\FollowUp;
 use App\Models\Patient;
 use App\Models\Prescription;
@@ -99,6 +100,11 @@ class DashboardController extends Controller
                 ->count();
         }
 
+        $categories = Category::active()
+            ->withCount('approvedDoctors')
+            ->orderBy('name')
+            ->get();
+
         return view('doctor.dashboard', compact(
             'doctor',
             'totalAssignedPatients',
@@ -113,7 +119,8 @@ class DashboardController extends Controller
             'recentPrescriptions',
             'upcomingFollowUps',
             'months',
-            'monthlyPrescriptionCounts'
+            'monthlyPrescriptionCounts',
+            'categories'
         ));
     }
 }

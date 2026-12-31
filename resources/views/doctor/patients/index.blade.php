@@ -76,8 +76,8 @@
                 </tbody>
             </table>
         </div>
-        <div class="p-3 border-top">
-            {{ $patients->links() }}
+        <div class="p-3 border-top text-muted small">
+            Showing all {{ $patients->count() }} {{ Str::plural('patient', $patients->count()) }}
         </div>
     </div>
 </div>

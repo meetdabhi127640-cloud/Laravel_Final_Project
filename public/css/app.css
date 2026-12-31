@@ -680,3 +680,12 @@ body {
         margin-left: 0 !important;
     }
 }
+
+/* Safeguard: keep any inline SVG icons inside pagination/nav bounded */
+nav[aria-label*="Pagination"] svg,
+.pagination svg {
+    width: 1rem;
+    height: 1rem;
+    max-width: 1rem;
+    max-height: 1rem;
+}

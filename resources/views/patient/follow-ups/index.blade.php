@@ -119,8 +119,8 @@
                 </tbody>
             </table>
         </div>
-        <div class="p-3 border-top">
-            {{ $followUps->links() }}
+        <div class="p-3 border-top text-muted small">
+            Showing all {{ $followUps->count() }} {{ Str::plural('follow-up', $followUps->count()) }}
         </div>
     </div>
 </div>

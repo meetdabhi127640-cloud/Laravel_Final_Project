@@ -10,6 +10,18 @@
     <p class="text-muted small mb-0">Browse verified clinical specialists across multiple healthcare departments and schedule consultations</p>
 </div>
 
+<!-- Quick Category Filter Pills -->
+<div class="d-flex flex-wrap gap-2 mb-3">
+    <a href="{{ route('patient.doctors.index') }}" class="btn btn-sm {{ !request('category_id') ? 'btn-primary-custom' : 'btn-outline-custom' }}">
+        All Categories
+    </a>
+    @foreach($categories as $category)
+        <a href="{{ route('patient.doctors.index', ['category_id' => $category->id]) }}" class="btn btn-sm {{ (string) request('category_id') === (string) $category->id ? 'btn-primary-custom' : 'btn-outline-custom' }}">
+            <i class="bi {{ $category->icon ?: 'bi-heart-pulse' }} me-1"></i>{{ $category->name }} ({{ $category->approved_doctors_count }})
+        </a>
+    @endforeach
+</div>
+
 <!-- Search & Department Filters -->
 <div class="card card-custom mb-4">
     <div class="card-body-custom py-3">
@@ -21,10 +33,10 @@
                 </div>
             </div>
             <div class="col-md-3">
-                <select name="specialization" class="form-select">
-                    <option value="">All Specializations</option>
-                    @foreach($specializations as $spec)
-                        <option value="{{ $spec }}" {{ request('specialization') === $spec ? 'selected' : '' }}>{{ $spec }}</option>
+                <select name="category_id" class="form-select">
+                    <option value="">All Medical Categories</option>
+                    @foreach($categories as $category)
+                        <option value="{{ $category->id }}" {{ (string) request('category_id') === (string) $category->id ? 'selected' : '' }}>{{ $category->name }}</option>
                     @endforeach
                 </select>
             </div>
@@ -99,7 +111,7 @@
     @endforelse
 </div>
 
-<div class="d-flex justify-content-center">
-    {{ $doctors->links() }}
+<div class="text-center text-muted small">
+    Showing all {{ $doctors->count() }} verified {{ Str::plural('doctor', $doctors->count()) }}
 </div>
 @endsection

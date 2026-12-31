@@ -21,7 +21,7 @@ class AppointmentController extends Controller
             ->where('doctor_id', $doctor->id)
             ->where('status', 'pending')
             ->latest()
-            ->paginate(10);
+            ->get();
 
         return view('doctor.appointments.requests', compact('requests'));
     }
@@ -55,7 +55,7 @@ class AppointmentController extends Controller
             });
         }
 
-        $appointments = $query->latest('appointment_date')->latest('appointment_time')->paginate(12)->withQueryString();
+        $appointments = $query->latest('appointment_date')->latest('appointment_time')->get();
 
         return view('doctor.appointments.my', compact('appointments'));
     }

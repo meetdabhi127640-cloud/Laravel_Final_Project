@@ -17,7 +17,15 @@
             <div class="col-md-3">
                 <input type="text" name="search" class="form-control" placeholder="Search by patient, doctor, reason..." value="{{ request('search') }}">
             </div>
-            <div class="col-md-3">
+            <div class="col-md-2">
+                <select name="category_id" class="form-select">
+                    <option value="">All Categories</option>
+                    @foreach($categories as $category)
+                        <option value="{{ $category->id }}" {{ (string) request('category_id') === (string) $category->id ? 'selected' : '' }}>{{ $category->name }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div class="col-md-2">
                 <select name="doctor_id" class="form-select">
                     <option value="">All Doctors</option>
                     @foreach($doctors as $doc)
@@ -38,9 +46,9 @@
             <div class="col-md-2">
                 <input type="date" name="date" class="form-control" value="{{ request('date') }}" title="Filter by Date">
             </div>
-            <div class="col-md-2 d-flex gap-2">
-                <button type="submit" class="btn btn-primary-custom flex-grow-1 justify-content-center">Filter</button>
-                <a href="{{ route('admin.appointments.index') }}" class="btn btn-outline-custom" title="Reset Filters"><i class="bi bi-arrow-counterclockwise"></i></a>
+            <div class="col-md-1 d-flex gap-1">
+                <button type="submit" class="btn btn-primary-custom flex-grow-1 justify-content-center px-2">Filter</button>
+                <a href="{{ route('admin.appointments.index') }}" class="btn btn-outline-custom px-2" title="Reset Filters"><i class="bi bi-arrow-counterclockwise"></i></a>
             </div>
         </form>
     </div>
@@ -145,8 +153,8 @@
                 </tbody>
             </table>
         </div>
-        <div class="p-3 border-top">
-            {{ $appointments->links() }}
+        <div class="p-3 border-top text-muted small">
+            Showing all {{ $appointments->count() }} {{ Str::plural('appointment', $appointments->count()) }}
         </div>
     </div>
 </div>

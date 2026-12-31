@@ -21,6 +21,9 @@
         <a href="{{ route('admin.doctors.create') }}" class="btn btn-teal-custom btn-sm">
             <i class="bi bi-person-badge me-1"></i> Add Doctor
         </a>
+        <a href="{{ route('admin.categories.index') }}" class="btn btn-outline-primary btn-sm">
+            <i class="bi bi-grid me-1"></i> Categories ({{ $totalCategories }})
+        </a>
         <a href="{{ route('admin.reports.index') }}" class="btn btn-outline-custom btn-sm">
             <i class="bi bi-file-earmark-bar-graph me-1"></i> Reports
         </a>
@@ -268,8 +271,8 @@
     </div>
 </div>
 
-<!-- Recent Prescriptions & Activity Logs Row -->
-<div class="row g-4">
+    <!-- Recent Prescriptions & Activity Logs Row -->
+<div class="row g-4 mb-4">
     <!-- Recent Prescriptions -->
     <div class="col-lg-7">
         <div class="card card-custom h-100">
@@ -341,6 +344,39 @@
                     @endforelse
                 </div>
             </div>
+        </div>
+    </div>
+</div>
+
+<!-- Medical Categories Overview -->
+<div class="card card-custom">
+    <div class="card-header-custom">
+        <h5><i class="bi bi-grid-fill text-primary"></i> Medical Categories Directory</h5>
+        <div class="d-flex gap-2">
+            <a href="{{ route('admin.categories.create') }}" class="btn btn-sm btn-primary-custom">
+                <i class="bi bi-plus-circle me-1"></i> Add Category
+            </a>
+            <a href="{{ route('admin.categories.index') }}" class="btn btn-sm btn-outline-custom">Manage All</a>
+        </div>
+    </div>
+    <div class="card-body-custom">
+        <div class="row g-3">
+            @forelse($categoriesOverview as $cat)
+                <div class="col-xl-2 col-md-4 col-sm-6" style="min-width: 190px;">
+                    <a href="{{ route('admin.categories.show', $cat->id) }}" class="text-decoration-none">
+                        <div class="p-3 border rounded h-100 bg-light">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <span class="badge bg-white text-teal border"><i class="bi {{ $cat->icon ?: 'bi-heart-pulse' }}"></i></span>
+                                <span class="badge {{ $cat->is_active ? 'bg-success-light text-success' : 'bg-secondary' }}">{{ $cat->approved_doctors_count }} Docs</span>
+                            </div>
+                            <div class="fw-bold text-dark">{{ $cat->name }}</div>
+                            <small class="text-muted">{{ $cat->department }}</small>
+                        </div>
+                    </a>
+                </div>
+            @empty
+                <div class="col-12 text-center py-3 text-muted small">No categories configured yet.</div>
+            @endforelse
         </div>
     </div>
 </div>

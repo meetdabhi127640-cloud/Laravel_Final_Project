@@ -58,8 +58,8 @@
                             </div>
                         @endforeach
                     </div>
-                    <div class="p-3 border-top">
-                        {{ $notifications->links() }}
+                    <div class="p-3 border-top text-muted small">
+                        Showing all {{ $notifications->count() }} {{ Str::plural('notification', $notifications->count()) }}
                     </div>
                 @endif
             </div>

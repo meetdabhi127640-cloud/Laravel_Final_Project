@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\ActivityLog;
 use App\Models\Appointment;
+use App\Models\Category;
 use App\Models\Doctor;
 use App\Models\FollowUp;
 use App\Models\Patient;
@@ -22,6 +23,7 @@ class DashboardController extends Controller
         // Dashboard Metric Cards from real MySQL queries
         $totalPatients = Patient::count();
         $totalDoctors = Doctor::where('approval_status', 'approved')->count();
+        $totalCategories = Category::where('is_active', true)->count();
         $pendingDoctorApprovals = Doctor::where('approval_status', 'pending')->count();
         $totalAppointments = Appointment::count();
         $pendingAppointments = Appointment::where('status', 'pending')->count();
@@ -92,9 +94,15 @@ class DashboardController extends Controller
             ->pluck('total', 'status')
             ->toArray();
 
+        $categoriesOverview = Category::withCount('approvedDoctors')
+            ->orderBy('name')
+            ->take(10)
+            ->get();
+
         return view('admin.dashboard', compact(
             'totalPatients',
             'totalDoctors',
+            'totalCategories',
             'pendingDoctorApprovals',
             'totalAppointments',
             'pendingAppointments',
@@ -110,7 +118,8 @@ class DashboardController extends Controller
             'prescriptionMonthlyData',
             'patientMonthlyData',
             'doctorDepartments',
-            'appointmentStatusCounts'
+            'appointmentStatusCounts',
+            'categoriesOverview'
         ));
     }
 }

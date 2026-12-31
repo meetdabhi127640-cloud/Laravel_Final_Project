@@ -10,7 +10,7 @@ class NotificationController extends Controller
 {
     public function index()
     {
-        $notifications = Auth::user()->notifications()->paginate(15);
+        $notifications = Auth::user()->notifications()->get();
         return view('notifications.index', compact('notifications'));
     }
 

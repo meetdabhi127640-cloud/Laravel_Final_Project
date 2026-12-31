@@ -13,7 +13,7 @@
 <!-- Pending Approvals Queue -->
 <div class="card card-custom mb-4">
     <div class="card-header-custom bg-warning bg-opacity-10">
-        <h5 class="text-warning-emphasis"><i class="bi bi-shield-exclamation text-warning"></i> Verification Queue ({{ $pendingDoctors->total() }} Pending)</h5>
+        <h5 class="text-warning-emphasis"><i class="bi bi-shield-exclamation text-warning"></i> Verification Queue ({{ $pendingDoctors->count() }} Pending)</h5>
         <span class="badge bg-warning text-dark">Action Required</span>
     </div>
     <div class="card-body-custom p-0">
@@ -104,8 +104,8 @@
                     </tbody>
                 </table>
             </div>
-            <div class="p-3 border-top">
-                {{ $pendingDoctors->links() }}
+            <div class="p-3 border-top text-muted small">
+                Showing all {{ $pendingDoctors->count() }} pending {{ Str::plural('application', $pendingDoctors->count()) }}
             </div>
         @endif
     </div>

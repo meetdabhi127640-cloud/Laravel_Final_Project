@@ -260,6 +260,33 @@
     </div>
 </div>
 
+<!-- Medical Categories Directory -->
+<div class="card card-custom mb-4">
+    <div class="card-header-custom">
+        <h5><i class="bi bi-grid-fill text-primary"></i> Medical Categories ({{ $categories->count() }})</h5>
+        <a href="{{ route('patient.categories.index') }}" class="btn btn-sm btn-outline-custom">Browse All</a>
+    </div>
+    <div class="card-body-custom">
+        <div class="row g-2">
+            @foreach($categories as $cat)
+                <div class="col-xl-3 col-md-4 col-sm-6">
+                    <a href="{{ route('patient.appointments.create', ['category_id' => $cat->id]) }}" class="text-decoration-none">
+                        <div class="p-3 border rounded h-100 bg-light">
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <span class="fw-bold text-dark">
+                                    <i class="bi {{ $cat->icon ?: 'bi-heart-pulse' }} text-primary me-1"></i>{{ $cat->name }}
+                                </span>
+                                <span class="badge bg-white text-primary border">{{ $cat->approved_doctors_count }} Docs</span>
+                            </div>
+                            <small class="text-muted d-block">{{ $cat->department }}</small>
+                        </div>
+                    </a>
+                </div>
+            @endforeach
+        </div>
+    </div>
+</div>
+
 <!-- Recommended Doctors Directory Shortcut -->
 <div class="card card-custom">
     <div class="card-header-custom">

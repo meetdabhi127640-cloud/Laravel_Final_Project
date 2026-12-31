@@ -90,7 +90,7 @@
 
         <div class="text-center">
             <span class="text-muted small">Already have an account?</span>
-            <a href="{{ route('patient.login') }}" class="fw-semibold text-primary text-decoration-none small ms-1">Log in here</a>
+            <a href="{{ route('login') }}" class="fw-semibold text-primary text-decoration-none small ms-1">Log in here</a>
         </div>
     </form>
 @endsection

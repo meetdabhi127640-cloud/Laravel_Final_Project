@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Patient;
 
 use App\Http\Controllers\Controller;
+use App\Models\Category;
 use App\Models\Doctor;
 use Illuminate\Http\Request;
 
@@ -10,7 +11,7 @@ class DoctorDirectoryController extends Controller
 {
     public function index(Request $request)
     {
-        $query = Doctor::with('user')
+        $query = Doctor::with(['user', 'category'])
             ->where('approval_status', 'approved')
             ->whereHas('user', function ($q) {
                 $q->where('status', 'active');
@@ -27,6 +28,10 @@ class DoctorDirectoryController extends Controller
             });
         }
 
+        if ($request->filled('category_id')) {
+            $query->where('category_id', $request->category_id);
+        }
+
         if ($request->filled('specialization')) {
             $query->where('specialization', $request->specialization);
         }
@@ -35,12 +40,13 @@ class DoctorDirectoryController extends Controller
             $query->where('department', $request->department);
         }
 
-        $doctors = $query->paginate(9)->withQueryString();
+        $doctors = $query->orderBy('specialization')->get();
 
+        $categories = Category::active()->withCount('approvedDoctors')->orderBy('name')->get();
         $specializations = Doctor::where('approval_status', 'approved')->distinct()->pluck('specialization');
         $departments = Doctor::where('approval_status', 'approved')->distinct()->pluck('department');
 
-        return view('patient.doctors.index', compact('doctors', 'specializations', 'departments'));
+        return view('patient.doctors.index', compact('doctors', 'categories', 'specializations', 'departments'));
     }
 
     public function show($id)

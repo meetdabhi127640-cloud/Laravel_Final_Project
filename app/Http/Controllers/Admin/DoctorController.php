@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\ActivityLog;
+use App\Models\Category;
 use App\Models\Doctor;
 use App\Models\Notification;
 use App\Models\User;
@@ -16,7 +17,7 @@ class DoctorController extends Controller
 {
     public function index(Request $request)
     {
-        $query = Doctor::with(['user', 'appointments', 'prescriptions']);
+        $query = Doctor::with(['user', 'category', 'appointments', 'prescriptions']);
 
         if ($request->filled('search')) {
             $search = $request->search;
@@ -32,6 +33,10 @@ class DoctorController extends Controller
             });
         }
 
+        if ($request->filled('category_id')) {
+            $query->where('category_id', $request->category_id);
+        }
+
         if ($request->filled('specialization')) {
             $query->where('specialization', $request->specialization);
         }
@@ -44,17 +49,21 @@ class DoctorController extends Controller
             $query->where('approval_status', $request->approval_status);
         }
 
-        $doctors = $query->latest()->paginate(10)->withQueryString();
+        $doctors = $query->latest()->get();
 
+        $categories = Category::orderBy('name')->get();
         $specializations = Doctor::select('specialization')->distinct()->pluck('specialization');
         $departments = Doctor::select('department')->distinct()->pluck('department');
 
-        return view('admin.doctors.index', compact('doctors', 'specializations', 'departments'));
+        return view('admin.doctors.index', compact('doctors', 'categories', 'specializations', 'departments'));
     }
 
-    public function create()
+    public function create(Request $request)
     {
-        return view('admin.doctors.create');
+        $categories = Category::active()->orderBy('name')->get();
+        $selectedCategoryId = $request->get('category_id');
+
+        return view('admin.doctors.create', compact('categories', 'selectedCategoryId'));
     }
 
     public function store(Request $request)
@@ -64,13 +73,22 @@ class DoctorController extends Controller
             'email' => ['required', 'string', 'email', 'max:255', 'unique:users'],
             'phone' => ['required', 'string', 'max:20'],
             'qualification' => ['required', 'string', 'max:255'],
-            'specialization' => ['required', 'string', 'max:255'],
-            'department' => ['required', 'string', 'max:255'],
+            'category_id' => ['required_without:specialization', 'nullable', 'exists:categories,id'],
+            'specialization' => ['required_without:category_id', 'nullable', 'string', 'max:255'],
+            'department' => ['nullable', 'string', 'max:255'],
             'medical_registration_number' => ['required', 'string', 'max:100', 'unique:doctors'],
             'years_of_experience' => ['required', 'integer', 'min:0', 'max:70'],
             'password' => ['required', 'string', 'min:6'],
             'approval_status' => ['required', 'string', 'in:approved,pending'],
         ]);
+
+        $category = !empty($validated['category_id'])
+            ? Category::findOrFail($validated['category_id'])
+            : null;
+        $specialization = $category ? $category->name : ($validated['specialization'] ?? 'General Medicine');
+        $department = !empty($validated['department'])
+            ? $validated['department']
+            : ($category ? $category->department : 'General Medicine');
 
         DB::beginTransaction();
         try {
@@ -85,9 +103,10 @@ class DoctorController extends Controller
 
             $doctor = Doctor::create([
                 'user_id' => $user->id,
+                'category_id' => $category?->id,
                 'qualification' => $validated['qualification'],
-                'specialization' => $validated['specialization'],
-                'department' => $validated['department'],
+                'specialization' => $specialization,
+                'department' => $department,
                 'medical_registration_number' => $validated['medical_registration_number'],
                 'years_of_experience' => $validated['years_of_experience'],
                 'approval_status' => $validated['approval_status'],
@@ -123,8 +142,13 @@ class DoctorController extends Controller
 
     public function edit($id)
     {
-        $doctor = Doctor::with('user')->findOrFail($id);
-        return view('admin.doctors.edit', compact('doctor'));
+        $doctor = Doctor::with(['user', 'category'])->findOrFail($id);
+        $categories = Category::where('is_active', true)
+            ->when($doctor->category_id, fn ($q) => $q->orWhere('id', $doctor->category_id))
+            ->orderBy('name')
+            ->get();
+
+        return view('admin.doctors.edit', compact('doctor', 'categories'));
     }
 
     public function update(Request $request, $id)
@@ -136,8 +160,9 @@ class DoctorController extends Controller
             'email' => ['required', 'string', 'email', 'max:255', Rule::unique('users')->ignore($doctor->user_id)],
             'phone' => ['required', 'string', 'max:20'],
             'qualification' => ['required', 'string', 'max:255'],
-            'specialization' => ['required', 'string', 'max:255'],
-            'department' => ['required', 'string', 'max:255'],
+            'category_id' => ['required_without:specialization', 'nullable', 'exists:categories,id'],
+            'specialization' => ['required_without:category_id', 'nullable', 'string', 'max:255'],
+            'department' => ['nullable', 'string', 'max:255'],
             'medical_registration_number' => ['required', 'string', 'max:100', Rule::unique('doctors')->ignore($doctor->id)],
             'years_of_experience' => ['required', 'integer', 'min:0', 'max:70'],
             'approval_status' => ['required', 'string', 'in:pending,approved,rejected'],
@@ -145,12 +170,21 @@ class DoctorController extends Controller
             'password' => ['nullable', 'string', 'min:6'],
         ]);
 
+        $category = !empty($validated['category_id'])
+            ? Category::findOrFail($validated['category_id'])
+            : null;
+        $specialization = $category ? $category->name : ($validated['specialization'] ?? $doctor->specialization);
+        $department = !empty($validated['department'])
+            ? $validated['department']
+            : ($category ? $category->department : $doctor->department);
+
         DB::beginTransaction();
         try {
             $doctor->update([
+                'category_id' => $category ? $category->id : $doctor->category_id,
                 'qualification' => $validated['qualification'],
-                'specialization' => $validated['specialization'],
-                'department' => $validated['department'],
+                'specialization' => $specialization,
+                'department' => $department,
                 'medical_registration_number' => $validated['medical_registration_number'],
                 'years_of_experience' => $validated['years_of_experience'],
                 'approval_status' => $validated['approval_status'],
@@ -210,7 +244,7 @@ class DoctorController extends Controller
         $pendingDoctors = Doctor::with('user')
             ->where('approval_status', 'pending')
             ->latest()
-            ->paginate(10);
+            ->get();
 
         $recentDecisions = Doctor::with('user')
             ->whereIn('approval_status', ['approved', 'rejected'])

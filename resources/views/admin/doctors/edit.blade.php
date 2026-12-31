@@ -45,8 +45,15 @@
                         </div>
 
                         <div class="col-md-6">
-                            <label for="specialization" class="form-label">Specialization *</label>
-                            <input type="text" name="specialization" id="specialization" class="form-control" value="{{ old('specialization', $doctor->specialization) }}" required>
+                            <label for="category_id" class="form-label">Medical Category / Specialization *</label>
+                            <select name="category_id" id="category_id" class="form-select" required>
+                                <option value="">-- Select Medical Category --</option>
+                                @foreach($categories as $cat)
+                                    <option value="{{ $cat->id }}" data-department="{{ $cat->department }}" {{ (string) old('category_id', $doctor->category_id) === (string) $cat->id ? 'selected' : '' }}>
+                                        {{ $cat->name }} ({{ $cat->department }})
+                                    </option>
+                                @endforeach
+                            </select>
                         </div>
 
                         <div class="col-md-6">
@@ -94,3 +101,15 @@
     </div>
 </div>
 @endsection
+
+@push('scripts')
+<script>
+document.getElementById('category_id')?.addEventListener('change', function () {
+    const departmentInput = document.getElementById('department');
+    const opt = this.options[this.selectedIndex];
+    if (departmentInput && opt && opt.dataset.department) {
+        departmentInput.value = opt.dataset.department;
+    }
+});
+</script>
+@endpush

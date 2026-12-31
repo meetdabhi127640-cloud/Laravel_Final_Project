@@ -41,7 +41,7 @@ class PatientController extends Controller
             });
         }
 
-        $patients = $query->latest()->paginate(10)->withQueryString();
+        $patients = $query->latest()->get();
 
         return view('admin.patients.index', compact('patients'));
     }

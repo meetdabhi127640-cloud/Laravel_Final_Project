@@ -29,6 +29,16 @@
                 </a>
             </li>
             <li class="nav-item">
+                <a href="{{ route('admin.categories.index') }}" class="nav-link-custom {{ request()->routeIs('admin.categories.*') ? 'active' : '' }}">
+                    <i class="bi bi-grid"></i>
+                    <span>Medical Categories</span>
+                    @php
+                        $activeCategoriesCount = \App\Models\Category::where('is_active', true)->count();
+                    @endphp
+                    <span class="badge bg-info text-dark nav-link-badge">{{ $activeCategoriesCount }}</span>
+                </a>
+            </li>
+            <li class="nav-item">
                 <a href="{{ route('admin.doctors.index') }}" class="nav-link-custom {{ request()->routeIs('admin.doctors.index') || request()->routeIs('admin.doctors.show') || request()->routeIs('admin.doctors.create') || request()->routeIs('admin.doctors.edit') ? 'active' : '' }}">
                     <i class="bi bi-person-badge"></i>
                     <span>Doctors</span>

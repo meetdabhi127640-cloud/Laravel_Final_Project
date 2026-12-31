@@ -31,7 +31,7 @@ class FollowUpController extends Controller
             }
         }
 
-        $followUps = $query->orderBy('follow_up_date', 'asc')->paginate(10)->withQueryString();
+        $followUps = $query->orderBy('follow_up_date', 'asc')->get();
 
         $totalFollowUps = FollowUp::where('patient_id', $patient->id)->count();
         $upcomingCount = FollowUp::where('patient_id', $patient->id)->where('status', '!=', 'completed')->whereDate('follow_up_date', '>=', $today)->count();
